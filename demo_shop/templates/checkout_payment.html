@@ -1,0 +1,15 @@
+{% extends "shop_base.html" %}
+{% block title %}Payment · Trinitra AI{% endblock %}
+{% block main %}
+<div class="panel">
+<h1>Payment</h1>
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+<form class="stack" method="post">
+  <input type="text" name="card" placeholder="Card number">
+  <input type="text" name="expiry" placeholder="Expiry">
+  <input type="text" name="cvv" placeholder="CVV">
+  <p><a href="{{ base }}/help">Need help?</a></p>
+  <button class="btn dark" type="submit">Continue</button>
+</form>
+</div>
+{% endblock %}

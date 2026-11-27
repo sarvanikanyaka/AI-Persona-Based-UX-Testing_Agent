@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import outcome %}
+{% block body %}
+<section class="hero">
+  <div>
+    <h1>Watch five very different people try to use your product.</h1>
+    <p>Each persona opens a real browser, attempts sign-up, checkout and support, and thinks aloud while they do it. You get every place they struggled, why, and the code that fixes it.</p>
+  </div>
+  <div class="cast" aria-label="Persona library">
+    {% for p in personas if not p.custom %}<a href="/personas#{{ p.id }}" style="--pc: {{ p.color }}" title="{{ p.title }}"><span class="mono-av">{{ p.name[0] }}</span>{{ p.name }}</a>{% endfor %}
+  </div>
+</section>
+<div class="split">
+  <section class="panel">
+    {% if runs %}
+    <table class="t">
+      <thead><tr><th>Run</th><th>Target</th><th class="num">UX score</th><th class="num">Completed</th><th class="num nowrap">Critical · High</th><th class="num">Findings</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for r in runs %}
+        {% set s = r.summary or {} %}
+        <tr class="link" data-href="/runs/{{ r.id }}">
+          <td><a href="/runs/{{ r.id }}">{{ r.label or r.id }}</a>{% if r.label %}<div class="fid">{{ r.id }}</div>{% endif %}</td>
+          <td class="nowrap">{{ r|target }}<div class="muted small">{{ r.config.personas|length }} personas × {{ r.config.journeys|length }} journeys</div></td>
+          <td class="num nowrap">{% if s and s.score is defined %}<b>{{ s.score }}</b> <span class="grade sm g{{ s.grade }}">{{ s.grade }}</span>{% else %}<span class="faint">—</span>{% endif %}</td>
+          <td class="num">{% if s %}{{ s.completed }}/{{ s.sessions }}{% else %}<span class="faint">—</span>{% endif %}</td>
+          <td class="num nowrap">{% if s %}<span style="color:var(--critical)">{{ s.by_severity.critical }}</span> · <span style="color:var(--high)">{{ s.by_severity.high }}</span>{% endif %}</td>
+          <td class="num">{{ s.findings if s else '' }}</td>
+          <td class="status-{{ r.status }} nowrap">{{ r.status|capitalize }}{% if r.signed_off_at %} · <span class="muted">Signed off</span>{% endif %}<div class="muted small">{{ r.created_at|when }}</div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty"><b>No runs yet</b>Start one on the right. A full run of 5 personas and 3 journeys on the demo shop takes under a minute.</div>
+    {% endif %}
+  </section>
+
+  <form class="panel startcard" method="post" action="/runs">
+    <div class="hd"><h2>Start a test run</h2></div>
+    <div class="bd">
+      <div class="fieldset">
+        <div class="lbl">Target</div>
+        <label class="opt"><input type="radio" name="target" value="v1" checked><span><b>Demo shop, version 1</b><br><span class="muted">13 planted UX and accessibility issues</span></span></label>
+        <label class="opt"><input type="radio" name="target" value="v2"><span><b>Demo shop, version 2</b><br><span class="muted">Same shop with the issues fixed</span></span></label>
+        <label class="opt"><input type="radio" name="target" value="custom"><span style="flex:1"><b>Another URL</b><br><input type="url" name="custom_url" placeholder="https://staging.example.com" style="margin-top:6px"></span></label>
+      </div>
+      <div class="fieldset">
+        <div class="lbl">Personas</div>
+        {% for p in personas %}
+        <label class="opt"><input type="checkbox" name="personas" value="{{ p.id }}" {{ '' if p.custom else 'checked' }}><span><i class="pdot" style="--pc: {{ p.color or '#667085' }}"></i><b>{{ p.name }}</b>{% if p.age %}, {{ p.age }}{% endif %} <span class="muted">· {{ p.title }}</span>{% if p.custom %} <span class="tag">Custom</span>{% endif %}</span></label>
+        {% endfor %}
+        <p class="note" style="margin:6px 0 0"><a href="/personas#builder">Create a persona from a description</a></p>
+      </div>
+      <div class="fieldset">
+        <div class="lbl">Journeys</div>
+        {% for j in journeys %}
+        <label class="opt"><input type="checkbox" name="journeys" value="{{ j.id }}" checked><span><b>{{ j.name }}</b><br><span class="muted">{{ j.goal }}</span></span></label>
+        {% endfor %}
+      </div>
+      <div class="fieldset">
+        <div class="lbl">Presenting?</div>
+        <label class="opt"><input type="checkbox" name="present" value="1"><span><b>Presentation pace</b><br><span class="muted">Slows each step down so an audience can follow the live view.</span></span></label>
+      </div>
+      <div class="fieldset">
+        <div class="lbl">Label (optional)</div>
+        <input type="text" name="label" placeholder="e.g. Sprint 14 release candidate">
+      </div>
+      <button class="btn primary block" type="submit">Send the personas in</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

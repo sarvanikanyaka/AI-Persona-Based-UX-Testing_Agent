@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Personas · Fieldtest{% endblock %}
+{% block body %}
+<div class="pagehead">
+  <div>
+    <h1>Persona library</h1>
+    <div class="meta">Each persona's goals, abilities and behaviours change how the agent moves through a page and what it notices.</div>
+  </div>
+</div>
+<form class="panel builder" id="builder" method="post" action="/personas/new" style="margin-bottom:24px">
+  <div class="hd"><div><h2>Create a persona from a description</h2><div class="note">Describe a real user in plain English. Age, device, vision, motor control, language, patience and experience are turned into settings the agent enforces.</div></div></div>
+  <div class="bd builder-row">
+    <textarea name="description" rows="2" placeholder="A 72-year-old on a phone with shaky hands who reads Hindi first" required></textarea>
+    <input type="text" name="name" placeholder="Name (optional)" aria-label="Name">
+    <button class="btn primary" type="submit">Create persona</button>
+  </div>
+  <div class="bd" style="padding-top:0">
+    <span class="note">Try:</span>
+    {% for ex in ['A 72-year-old on a phone with shaky hands who reads Hindi first', 'A blind student who uses a screen reader and keyboard', 'A busy nurse with dyslexia ordering on her phone between shifts'] %}
+    <button type="button" class="chip" onclick="this.form.description.value=this.textContent">{{ ex }}</button>
+    {% endfor %}
+  </div>
+</form>
+<div class="plist">
+{% for p in personas %}{% set c = p.cfg %}
+  <section class="panel persona" id="{{ p.id }}" style="--pc: {{ p.color or '#667085' }}">
+    <div class="hd"><div class="who2"><span class="mono-av">{{ p.name[0] }}</span><div><b>{{ p.name }}{% if p.age %}, {{ p.age }}{% endif %}</b><span class="muted">{{ p.title }}</span></div></div>{% if p.custom %}<span class="tag">Custom</span>{% endif %}</div>
+    <div class="bd">
+      <p style="margin:0 0 12px">{{ p.summary }}</p>
+      <dl class="kv">
+        {% for k, v in p.abilities.items() %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}
+      </dl>
+      {% if p.detected %}<div class="sect"><h3>What the builder understood</h3><ul>{% for d in p.detected %}<li>{{ d }}</li>{% endfor %}</ul></div>{% endif %}
+      <div class="sect"><h3>Goals</h3><ul>{% for g in p.goals %}<li>{{ g }}</li>{% endfor %}</ul></div>
+      <div class="sect"><h3>Behaviours</h3><ul>{% for b in p.behaviors %}<li>{{ b }}</li>{% endfor %}</ul></div>
+      <div class="sect"><h3>What the agent enforces</h3>
+        <dl class="kv">
+          <dt>Contrast</dt><dd>Struggles below {{ c.min_contrast }}:1</dd>
+          <dt>Text size</dt><dd>Struggles below {{ c.min_font }}px</dd>
+          <dt>Click targets</dt><dd>{% if c.keyboard_only %}Keyboard only, Tab and Enter{% else %}Misses targets under {{ c.min_target }}px{% endif %}</dd>
+          <dt>Patience</dt><dd>Gives up after {{ c.patience }} failed attempt{{ 's' if c.patience != 1 }} on a page, or more than {{ c.max_pages }} screens</dd>
+          <dt>Screen</dt><dd>{{ p.viewport[0] }} × {{ p.viewport[1] }}{% if p.scale > 1 %} at {{ p.scale * 100 }}% zoom{% endif %}</dd>
+          <dt>Also</dt><dd>{{ [('Looks for help when stuck' if c.seeks_help else ''), ('Notices jargon' if c.jargon_sensitive else ''), ('Needs visible labels' if c.label_dependent else ''), ('Notices surprise costs' if c.cost_sensitive else '')]|select|join(', ') or '—' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+{% endfor %}
+</div>
+<h2 style="margin:30px 0 12px">Journeys</h2>
+<section class="panel">
+  <table class="t">
+    <thead><tr><th>Journey</th><th>Goal</th><th>Success when</th></tr></thead>
+    <tbody>{% for j in journeys %}<tr><td><b>{{ j.name }}</b></td><td>{{ j.goal }}</td><td class="mono">{{ j.success_url|join(', ') }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,4 @@
+{% macro sev(s) %}<span class="sev {{ s }}">{{ s|capitalize }}</span>{% endmacro %}
+{% macro who(ids) %}<span class="who">{% for p in ids %}{% set pp = PERSONAS.get(p) %}{% if pp %}<span title="{{ pp.title }}"><i class="pdot" style="--pc: {{ pp.color or '#667085' }}"></i>{{ pp.name }}</span>{% endif %}{% endfor %}{% if not ids %}<span class="faint">Automated page scan</span>{% endif %}</span>{% endmacro %}
+{% macro pc(pid) %}--pc: {{ (PERSONAS.get(pid) or {}).get('color') or '#667085' }}{% endmacro %}
+{% macro outcome(o) %}<span class="out {{ o }}">{{ OUTCOME.get(o, o) }}</span>{% endmacro %}

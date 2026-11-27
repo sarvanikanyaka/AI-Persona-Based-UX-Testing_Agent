@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sev, who, outcome %}
+{% block title %}Compare runs · Fieldtest{% endblock %}
+{% block body %}
+<div class="pagehead">
+  <div>
+    <h1>Compare two versions</h1>
+    <div class="meta">See what a release fixed, what's still there and what's new.</div>
+  </div>
+  <form class="actions" method="get" action="/compare" style="align-items:center">
+    <select name="a" style="width:320px" aria-label="Before">
+      {% for r in runs %}<option value="{{ r.id }}" {{ 'selected' if r.id == a }}>Before: {{ r.label or r.id }} · {{ r|target }}</option>{% endfor %}
+    </select>
+    <select name="b" style="width:320px" aria-label="After">
+      {% for r in runs %}<option value="{{ r.id }}" {{ 'selected' if r.id == b }}>After: {{ r.label or r.id }} · {{ r|target }}</option>{% endfor %}
+    </select>
+    <button class="btn primary" type="submit">Compare</button>
+  </form>
+</div>
+
+{% if not data %}
+<div class="panel"><div class="empty"><b>Pick two finished runs</b>Run the demo shop v1 and v2, then compare them here.</div></div>
+{% else %}
+{% set sa = ra.summary %}{% set sb = rb.summary %}
+{% macro delta(x, y, lower_is_better=True, fmt='') %}
+  {% set d = y - x %}
+  {% if d != 0 %}<span class="delta {{ 'good' if (d < 0) == lower_is_better else 'bad' }}">{{ '+' if d > 0 }}{{ d }}{{ fmt }}</span>{% endif %}
+{% endmacro %}
+<div class="cmp-kpis">
+  <div><div class="k">UX score</div><div class="v">{{ sa.score }} <span class="grade sm g{{ sa.grade }}">{{ sa.grade }}</span><span class="arrow">→</span>{{ sb.score }} <span class="grade sm g{{ sb.grade }}">{{ sb.grade }}</span></div>{{ delta(sa.score or 0, sb.score or 0, False) }}</div>
+  <div><div class="k">Journeys completed</div><div class="v">{{ sa.completed }}/{{ sa.sessions }}<span class="arrow">→</span>{{ sb.completed }}/{{ sb.sessions }}</div>{{ delta(sa.completed, sb.completed, False) }}</div>
+  <div><div class="k">Total findings</div><div class="v">{{ sa.findings }}<span class="arrow">→</span>{{ sb.findings }}</div>{{ delta(sa.findings, sb.findings) }}</div>
+  <div><div class="k">Critical and high</div><div class="v">{{ sa.by_severity.critical + sa.by_severity.high }}<span class="arrow">→</span>{{ sb.by_severity.critical + sb.by_severity.high }}</div>{{ delta(sa.by_severity.critical + sa.by_severity.high, sb.by_severity.critical + sb.by_severity.high) }}</div>
+  <div><div class="k">Median time on task</div><div class="v">{{ sa.median_seconds|dur }}<span class="arrow">→</span>{{ sb.median_seconds|dur }}</div>{{ delta(sa.median_seconds, sb.median_seconds, True, 's') }}</div>
+</div>
+
+{% for r in data.unmasked %}
+<div class="simbar" style="border-left-color:var(--warn)">
+  <div><b>Hidden problem uncovered.</b> Before, {{ r.persona.name }} was stopped early ({{ r.a.reason[:1]|lower }}{{ r.a.reason[1:] }}). With that fixed, {{ r.persona.name }} got {{ r.b_steps - r.a_steps }} steps further and then hit the next problem: {{ r.b.reason[:1]|lower }}{{ r.b.reason[1:] }}. Fixing only the first blocker would not have been enough.</div>
+  <a class="btn" href="/runs/{{ rb.id }}/replay/{{ r.b.id }}">Watch replay</a>
+</div>
+{% endfor %}
+<section class="panel" style="margin-bottom:20px">
+  <div class="hd"><h2>Journey outcomes</h2><span class="note">{{ ra|target }} → {{ rb|target }}</span></div>
+  <table class="t">
+    <thead><tr><th>Journey</th><th>Persona</th><th>Before</th><th>After</th><th class="num">Steps</th></tr></thead>
+    <tbody>
+    {% for r in data.rows %}
+      <tr>
+        <td>{{ r.journey.name }}</td>
+        <td>{{ r.persona.name }} <span class="muted small">· {{ r.persona.title }}</span></td>
+        <td>{% if r.a %}<a href="/runs/{{ ra.id }}/replay/{{ r.a.id }}">{{ outcome(r.a.outcome) }}</a>{% if r.a.reason %}<div class="small muted">{{ r.a.reason }}</div>{% endif %}{% else %}<span class="faint">Not run</span>{% endif %}</td>
+        <td>{% if r.b %}<a href="/runs/{{ rb.id }}/replay/{{ r.b.id }}">{{ outcome(r.b.outcome) }}</a>{% if r.b.reason %}<div class="small muted">{{ r.b.reason }}</div>{% endif %}{% else %}<span class="faint">Not run</span>{% endif %}</td>
+        <td class="num nowrap">{{ r.a_steps if r.a_steps is not none else '—' }} → {{ r.b_steps if r.b_steps is not none else '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<div class="cols3">
+  <section class="panel">
+    <div class="hd"><h2>Fixed</h2><span class="out completed">{{ data.resolved|length }}</span></div>
+    <ul class="flist">{% for f in data.resolved %}<li>{{ sev(f.severity) }}<div class="ftitle" style="margin-top:2px">{{ f.title }}</div><div class="fpage">{{ f.page }}</div></li>{% else %}<li class="muted">Nothing fixed.</li>{% endfor %}</ul>
+  </section>
+  <section class="panel">
+    <div class="hd"><h2>Still present</h2><span class="out abandoned">{{ data.persisting|length }}</span></div>
+    <ul class="flist">{% for a_, b_ in data.persisting %}<li>{{ sev(b_.severity) }}<div class="ftitle" style="margin-top:2px">{{ b_.title }}</div><div class="fpage">{{ b_.page }}</div></li>{% else %}<li class="muted">Nothing carried over.</li>{% endfor %}</ul>
+  </section>
+  <section class="panel">
+    <div class="hd"><h2>New</h2><span class="out blocked">{{ data.new|length }}</span></div>
+    <ul class="flist">{% for f in data.new %}<li>{{ sev(f.severity) }}<div class="ftitle" style="margin-top:2px">{{ f.title }}</div><div class="fpage">{{ f.page }}</div></li>{% else %}<li class="muted">No new issues introduced.</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

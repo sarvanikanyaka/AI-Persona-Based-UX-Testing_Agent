@@ -1,0 +1,19 @@
+{% extends "shop_base.html" %}
+{% from "_img.html" import pimg %}
+{% block title %}Review · Trinitra AI{% endblock %}
+{% block main %}
+<div class="cols">
+<div class="panel">
+  <h1>Review your order</h1>
+  {% for p in items %}<div class="line">{{ pimg(p, fixed, 200) }}<div><b>{{ p.brand }}</b><br><span class="hint">{{ p.name }}</span></div><b>{{ p.price|money }}</b></div>{% endfor %}
+</div>
+<div class="summary">
+  <h2>Price details</h2>
+  <div class="row"><span>Items</span><span>{{ subtotal|money }}</span></div>
+  <div class="row"><span>Shipping</span><span>{% if ship_fee %}{{ ship_fee|money }}{% else %}Free{% endif %}</span></div>
+  <div class="row"><span>Convenience fee</span><span>{{ fee|money }}</span></div>
+  <div class="row total"><span>Total</span><span>{{ total|money }}</span></div>
+  <form method="post"><button class="btn dark" style="width:100%" type="submit">Place order</button></form>
+</div>
+</div>
+{% endblock %}

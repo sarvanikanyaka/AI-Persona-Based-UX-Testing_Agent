@@ -1,0 +1,16 @@
+# Runs the Fieldtest personas on every pull request and fails the check on serious UX issues.
+name: UX gate
+on: [pull_request]
+jobs:
+  fieldtest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium
+      # Point --url at your preview deployment; without it the bundled demo shop is tested.
+      - run: python -m fieldtest.ci --fail-on high --min-score 80
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fieldtest-results, path: "fieldtest-*" }

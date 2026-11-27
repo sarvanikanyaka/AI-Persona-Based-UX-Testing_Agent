@@ -1,0 +1,29 @@
+{% extends "shop_base.html" %}
+{% from "_img.html" import pimg %}
+{% block title %}{{ p.brand }} {{ p.name }} · Trinitra AI{% endblock %}
+{% block main %}
+<div class="pdp">
+  <div class="ph">{{ pimg(p, fixed, 900) }}</div>
+  <div>
+    <div class="br">{{ p.brand }}</div>
+    <h1>{{ p.name }}</h1>
+    <div><span class="rate">{{ p.rating }} ★</span><span class="cnt">{{ p.reviews }} ratings</span></div>
+    <div class="price" style="margin-top:14px"><b>{{ p.price|money }}</b><s>MRP {{ p.mrp|money }}</s><span class="off">{{ p.off }}% off</span></div>
+    <div class="tax">Inclusive of all taxes</div>
+    <p>{{ p.blurb }}</p>
+    <form method="post" action="{{ base }}/cart/add" class="actions">
+      <input type="hidden" name="pid" value="{{ p.id }}">
+      <button class="btn" type="submit">Add to bag</button>
+      <button class="btn secondary" type="button" onclick="this.textContent='Saved to wishlist'">Wishlist</button>
+    </form>
+    <div class="box">
+      <h2>Delivery and returns</h2>
+      <ul><li>Free delivery in 3 to 5 days</li><li>Cash on delivery available</li><li>Easy 7-day returns and exchanges</li></ul>
+    </div>
+    <div class="box">
+      <h2>Product highlights</h2>
+      <ul>{% for h in p.highlights %}<li>{{ h }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

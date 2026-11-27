@@ -1,0 +1,1 @@
+{% macro pimg(p, fixed, w=600) %}<img src="{{ photo(p, w) }}"{% if fixed %} alt="{{ p.brand }} {{ p.name }}"{% endif %} loading="lazy" onerror="this.onerror=null;this.src='/demo-static/fallback/p{{ p.id }}.svg'">{% endmacro %}

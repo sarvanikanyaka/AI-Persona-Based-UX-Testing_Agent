@@ -1,0 +1,31 @@
+{% extends "shop_base.html" %}
+{% from "_img.html" import pimg %}
+{% block title %}Bag · Trinitra AI{% endblock %}
+{% block main %}
+<h1>Your bag</h1>
+{% if not items %}
+  <div class="panel"><p style="margin:0">Your bag is empty. <a href="{{ base }}/">Browse the shop</a></p></div>
+{% else %}
+<div class="cols">
+  <div class="panel">
+    {% for p in items %}
+    <div class="line">{{ pimg(p, fixed, 200) }}<div><b>{{ p.brand }}</b><br><span class="hint">{{ p.name }}</span></div><b>{{ p.price|money }}</b></div>
+    {% endfor %}
+    <p style="margin-bottom:0"><a href="{{ base }}/">Continue shopping</a></p>
+  </div>
+  <div class="summary">
+    <h2>Price details</h2>
+    <div class="row"><span>Total MRP</span><span>{{ mrp_total|money }}</span></div>
+    <div class="row"><span>Discount on MRP</span><span class="save">-{{ (mrp_total - subtotal)|money }}</span></div>
+    {% if fixed %}
+    <div class="row"><span>Delivery</span><span class="save">Free</span></div>
+    <div class="row total"><span>Total amount</span><span>{{ subtotal|money }}</span></div>
+    <p class="hint">No extra fees at checkout. The price you see is the price you pay.</p>
+    {% else %}
+    <div class="row total"><span>Subtotal</span><span>{{ subtotal|money }}</span></div>
+    {% endif %}
+    <a class="btn dark" style="width:100%" href="{{ base }}/checkout">Checkout</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

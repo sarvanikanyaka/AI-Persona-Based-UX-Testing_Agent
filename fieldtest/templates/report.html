@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UX findings report · {{ run.label or run.id }}</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  body { background: #fff; }
+  .doc { max-width: 860px; margin: 0 auto; padding: 48px 40px 80px; }
+  .doc h1 { font-size: 26px; margin-bottom: 4px; }
+  .doc h2 { font-size: 17px; margin: 34px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
+  .doc p { margin: 6px 0; }
+  .item { padding: 14px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+  .item .top { display: flex; gap: 14px; align-items: baseline; }
+  .item .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 8px; font-size: 13.5px; }
+  .item h4 { margin: 0 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .summary-row { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--line); margin-top: 18px; }
+  .summary-row div { padding: 12px 14px; border-left: 1px solid var(--line); }
+  .summary-row div:first-child { border-left: 0; }
+  .summary-row b { display: block; font-size: 22px; }
+  .sign { margin-top: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; font-size: 13px; }
+  .sign div { border-top: 1px solid var(--ink); padding-top: 6px; }
+  .noprint { position: fixed; top: 16px; right: 16px; }
+  @media print { .noprint { display: none; } .doc { padding: 0; } }
+</style>
+</head>
+<body>
+{% from "_macros.html" import sev, who, outcome %}
+{% set s = run.summary %}
+<div class="noprint"><button class="btn primary" onclick="window.print()">Print or save as PDF</button></div>
+<div class="doc">
+  <div class="muted small">Fieldtest · Persona-based UX test report</div>
+  <h1>{{ run.label or (run|target) }}</h1>
+  <div class="meta"><span>{{ run.target_url }}</span><span>{{ run.created_at|when }}</span></div>
+
+  <div class="summary-row">
+    <div><b>{{ s.completed }}/{{ s.sessions }}</b>journeys completed</div>
+    <div><b style="color:var(--critical)">{{ s.by_severity.critical }}</b>critical</div>
+    <div><b style="color:var(--high)">{{ s.by_severity.high }}</b>high</div>
+    <div><b>{{ s.by_severity.medium + s.by_severity.low }}</b>medium and low</div>
+    <div><b>{{ s.median_seconds|dur }}</b>median time on task</div>
+  </div>
+
+  <h2>Journey outcomes</h2>
+  <table class="t">
+    <thead><tr><th>Persona</th>{% for jid in run.config.journeys %}<th>{{ JOURNEYS[jid].name }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for pid in run.config.personas %}<tr><td>{{ PERSONAS[pid].name }} <span class="muted small">· {{ PERSONAS[pid].title }}</span></td>
+      {% for jid in run.config.journeys %}{% set m = s.matrix.get(jid, {}).get(pid) %}<td>{% if m %}{{ outcome(m.outcome) }} <span class="muted small">{{ m.steps }} steps</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+
+  <h2>Findings, in priority order</h2>
+  {% if rejected %}<p class="muted small">{{ rejected }} finding{{ 's' if rejected != 1 }} rejected by the reviewer {{ 'are' if rejected != 1 else 'is' }} left out.</p>{% endif %}
+  {% for f in findings %}
+  <div class="item">
+    <div class="top"><span class="fid">{{ f.id.split('-')[-1] }}</span>{{ sev(f.severity) }}<b>{{ f.title }}</b>{% if f.status == 'accepted' %}<span class="tag" style="margin-left:auto;color:var(--ok);border-color:var(--ok)">Accepted</span>{% endif %}</div>
+    <div class="fpage" style="margin-left:52px">{{ f.page }} · {{ f.category }}{% if f.wcag %} · WCAG {{ f.wcag }}{% endif %} · {{ who(f.personas) }}</div>
+    <div class="grid2">
+      <div><h4>What happened</h4>{{ f.why }}</div>
+      <div><h4>Suggested fix</h4>{{ f.fix }}{% if f.note %}<p class="muted"><i>Reviewer: {{ f.note }}</i></p>{% endif %}</div>
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="sign">
+    <div>Reviewed by {{ run.reviewer or '' }}</div>
+    <div>Date {{ run.signed_off_at|when if run.signed_off_at else '' }}</div>
+  </div>
+</div>
+</body>
+</html>

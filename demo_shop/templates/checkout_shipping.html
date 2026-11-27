@@ -1,0 +1,12 @@
+{% extends "shop_base.html" %}
+{% block title %}Shipping · Trinitra AI{% endblock %}
+{% block main %}
+<div class="panel">
+<h1>Shipping method</h1>
+<form class="stack" method="post" id="shipform">
+  <label class="opt"><input type="radio" name="ship" value="standard" checked> Standard, 5 to 7 days &middot; Free</label>
+  <label class="opt"><input type="radio" name="ship" value="express"> Express, 2 days &middot; ₹99</label>
+  <div class="btn dark" onclick="document.getElementById('shipform').submit()">Continue</div>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "shop_base.html" %}
+{% block title %}Confirm · Trinitra AI{% endblock %}
+{% block main %}
+<div class="panel">
+<h1>Are you sure?</h1>
+<p>Please confirm you want to place this order.</p>
+<form method="post" class="actions">
+  <button class="btn dark" type="submit">Yes, proceed</button>
+  <a class="btn secondary" href="{{ base }}/checkout/review">Go back</a>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "shop_base.html" %}
+{% block title %}Order confirmed · Trinitra AI{% endblock %}
+{% block main %}
+<div class="panel" style="text-align:center;padding:48px">
+<h1>Order confirmed</h1>
+{% if order_no %}<p style="font-size:18px">Order number <b>{{ order_no }}</b></p>{% endif %}
+<p>Thank you. Your order is on its way and a receipt has been sent to your email.</p>
+<a class="btn dark" href="{{ base }}/">Back to the shop</a>
+</div>
+{% endblock %}

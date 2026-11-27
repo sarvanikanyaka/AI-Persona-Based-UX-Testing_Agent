@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Trinitra AI: shop fashion, electronics and more{% endblock %}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: #1f2330; background: #f5f6f8; font-size: 15px; line-height: 1.5; }
+  a { color: #0b5a4a; }
+  img { max-width: 100%; }
+
+  /* header */
+  .top { background: #fff; border-bottom: 1px solid #e6e8ec; position: sticky; top: 0; z-index: 10; }
+  .top .in { max-width: 1240px; margin: 0 auto; padding: 0 28px; height: 68px; display: flex; align-items: center; gap: 28px; }
+  .brand { font-size: 25px; font-weight: 800; letter-spacing: -0.04em; text-decoration: none; color: #0b5a4a; }
+  .brand span { color: #a85400; }
+  .cats { display: flex; gap: 22px; }
+  .cats a { color: #1f2330; text-decoration: none; font-weight: 600; font-size: 14px; }
+  .cats a:hover { color: #0b5a4a; }
+  .search { flex: 1; max-width: 420px; display: flex; }
+  .search input { flex: 1; height: 40px; border: 1px solid #d5d9e0; border-radius: 6px 0 0 6px; padding: 0 14px; font-size: 14px; background: #f7f8fa; }
+  .search button { height: 40px; padding: 0 16px; border: 0; background: #0b5a4a; color: #fff; border-radius: 0 6px 6px 0; font-weight: 600; cursor: pointer; }
+  .acct { margin-left: auto; display: flex; gap: 22px; align-items: center; }
+  .acct a { color: #1f2330; text-decoration: none; font-weight: 600; font-size: 14px; }
+  .acct .hi { font-weight: 700; font-size: 14px; color: #0b5a4a; }
+  .divider { display: flex; align-items: center; gap: 12px; color: #5a6170; font-size: 14px; margin: 22px 0 6px; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: #e2e5ea; }
+  .otp { letter-spacing: .5em; font-size: 22px !important; text-align: center; font-weight: 700; }
+  .notice { background: #eef6f3; border-left: 4px solid #0b5a4a; padding: 11px 14px; border-radius: 4px; font-size: 14px; margin: 12px 0; }
+  .acct a.bag { background: #fff4e5; color: #8a4b00; padding: 8px 14px; border-radius: 6px; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 26px 28px 60px; }
+  h1 { font-size: 26px; margin: 0 0 16px; letter-spacing: -0.02em; }
+  h2 { font-size: 19px; margin: 26px 0 12px; }
+
+  /* home */
+  .hero { background-color: #0b3d35; background-image: linear-gradient(110deg, #0b3d35 0%, #0b5a4a 55%, #127a62 100%); color: #fff; border-radius: 14px; padding: 34px 40px; display: flex; justify-content: space-between; align-items: center; gap: 30px; }
+  .hero h1 { font-size: 34px; margin: 0; color: #fff; }
+  .hero p { margin: 8px 0 0; color: #e3f3ee; font-size: 16px; }
+  .hero .code { background: #fff; color: #0b3d35; font-weight: 800; padding: 10px 16px; border-radius: 8px; font-size: 15px; white-space: nowrap; }
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0 4px; }
+  .chips a { background: #fff; border: 1px solid #dfe3e8; color: #1f2330; text-decoration: none; padding: 7px 16px; border-radius: 20px; font-weight: 600; font-size: 14px; }
+  .chips a.on { background: #0b5a4a; border-color: #0b5a4a; color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .card { background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid #eceef1; text-decoration: none; color: inherit; display: block; transition: box-shadow .15s; }
+  .card:hover { box-shadow: 0 6px 22px rgba(20, 30, 50, .10); }
+  .card .ph { aspect-ratio: 1 / 1; background: #f0f2f5; overflow: hidden; }
+  .card .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .bd { padding: 12px 14px 14px; }
+  .card .br { font-weight: 700; font-size: 15px; }
+  .card .nm { color: #4a5060; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rate { display: inline-flex; align-items: center; gap: 4px; background: #17734a; color: #fff; font-weight: 700; font-size: 13px; padding: 1px 7px; border-radius: 4px; }
+  .rate + .cnt { color: #5a6170; font-size: 13px; margin-left: 6px; }
+  .price { margin-top: 6px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .price b { font-size: 16px; }
+  .price s { color: #666b75; font-size: 14px; }
+  .price .off { color: #b3400a; font-weight: 700; font-size: 14px; }
+
+  /* product */
+  .pdp { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; background: #fff; border-radius: 14px; padding: 28px; border: 1px solid #eceef1; }
+  .pdp .ph { border-radius: 10px; overflow: hidden; background: #f0f2f5; aspect-ratio: 1 / 1; }
+  .pdp .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pdp .br { font-size: 22px; font-weight: 800; }
+  .pdp h1 { font-size: 20px; font-weight: 500; color: #4a5060; margin: 2px 0 10px; }
+  .pdp .price b { font-size: 26px; }
+  .pdp .tax { color: #17734a; font-weight: 600; font-size: 14px; }
+  .box { border: 1px solid #e6e8ec; border-radius: 10px; padding: 14px 16px; margin-top: 16px; }
+  .box h2 { font-size: 15px; margin: 0 0 6px; }
+  .box ul { margin: 0; padding-left: 18px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 26px; background: #e07b00; color: #1a1205; border: 0; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; border-radius: 8px; margin-top: 20px; }
+  .btn:hover { background: #c96e00; }
+  .btn.dark { background: #0b5a4a; color: #fff; }
+  .btn.light { background: #ececec; color: #b9b9b9; }          /* planted in v1: low contrast */
+  .btn.secondary { background: #fff; color: #1f2330; border: 1px solid #c9ced6; margin-left: 10px; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  /* forms and checkout */
+  .panel { background: #fff; border: 1px solid #eceef1; border-radius: 14px; padding: 26px 28px; }
+  form.stack { max-width: 460px; }
+  form.stack label.f { display: block; font-size: 14px; margin: 14px 0 5px; font-weight: 700; }
+  input[type=text], input[type=email], input[type=password], input[type=tel], select, textarea {
+    width: 100%; padding: 11px 13px; font-size: 15px; border: 1px solid #c9ced6; background: #fff; border-radius: 6px; font-family: inherit; }
+  textarea { min-height: 120px; }
+  .orig form.stack input[type=text], .orig form.stack input[type=email], .orig form.stack input[type=password], .orig form.stack input[type=tel] { margin-top: 12px; }
+  .error { background: #fdecea; border-left: 4px solid #b3261e; padding: 11px 14px; margin: 10px 0; font-size: 15px; border-radius: 4px; }
+  .ferr { color: #b3261e; font-size: 14px; margin-top: 4px; }
+  .hint { color: #4f5563; font-size: 14px; margin-top: 4px; }
+  .faint { color: #c9c4bd; font-size: 12px; }                  /* planted in v1: low contrast helper */
+  .tiny { font-size: 11px; }                                    /* planted in v1: small body text */
+  .row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #eef0f3; }
+  .row.total { font-weight: 800; font-size: 17px; border-bottom: 0; }
+  .row .save { color: #17734a; }
+  .opt { display: block; padding: 13px 15px; border: 1px solid #d5d9e0; margin: 10px 0; background: #fff; border-radius: 8px; }
+  .terms-tiny input { width: 11px; height: 11px; margin: 0; }
+  .terms { margin-top: 16px; font-size: 15px; }
+  .terms input { width: 20px; height: 20px; vertical-align: middle; margin-right: 8px; }
+  .cols { display: grid; grid-template-columns: 1.5fr 1fr; gap: 28px; align-items: start; }
+  .summary { background: #fff; border: 1px solid #eceef1; border-radius: 14px; padding: 20px 22px; }
+  .summary h2 { margin-top: 0; font-size: 16px; }
+  .line { display: grid; grid-template-columns: 72px 1fr auto; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid #eef0f3; }
+  .line img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; background: #f0f2f5; }
+  .steps { display: flex; gap: 8px; color: #5a6170; font-size: 14px; margin-bottom: 14px; }
+
+  footer { background: #fff; border-top: 1px solid #e6e8ec; }
+  footer .in { max-width: 1240px; margin: 0 auto; padding: 26px 28px; display: flex; justify-content: space-between; gap: 20px; color: #4f5563; font-size: 14px; flex-wrap: wrap; }
+  footer a { color: #1f2330; margin-right: 18px; }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pdp, .cols { grid-template-columns: 1fr; }
+    .cats, .search { display: none; }
+    .hero { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body class="{{ 'fixed' if fixed else 'orig' }}">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="{{ base }}/">Trinitra<span> AI</span></a>
+    <nav class="cats" aria-label="Categories">
+      <a href="{{ base }}/?cat=Clothing">Fashion</a>
+      <a href="{{ base }}/?cat=Electronics">Electronics</a>
+      <a href="{{ base }}/?cat=Footwear">Footwear</a>
+      <a href="{{ base }}/?cat=Home">Home</a>
+    </nav>
+    <form class="search" role="search" action="{{ base }}/" onsubmit="return false">
+      <input type="search" name="q" aria-label="Search products" placeholder="Search for products, brands and more">
+      <button type="button" aria-label="Search">Search</button>
+    </form>
+    <nav class="acct" aria-label="Account">
+      <a href="{{ base }}/contact">Contact us</a>
+      {% if customer %}
+      <span class="hi">Hi, {{ customer.name.split(' ')[0] }}</span>
+      <a href="{{ base }}/logout">Log out</a>
+      {% else %}
+      <a href="{{ base }}/login">Log in</a>
+      <a href="{{ base }}/signup">Sign up</a>
+      {% endif %}
+      <a class="bag" href="{{ base }}/cart">Bag ({{ cart_count }})</a>
+    </nav>
+  </div>
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+<footer>
+  <div class="in">
+    <div><a href="{{ base }}/contact">Contact us</a><a href="{{ base }}/help">Help centre</a><a href="{{ base }}/">Shop all</a></div>
+    <div>Trinitra AI demo store, {{ 'version 2' if fixed else 'version 1' }}. Product photos from Unsplash.</div>
+  </div>
+</footer>
+</body>
+</html>

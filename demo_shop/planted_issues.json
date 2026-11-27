@@ -1,0 +1,15 @@
+[
+  {"id": "P01", "title": "Product images have no alt text", "page": "/", "rules": ["image-alt"]},
+  {"id": "P02", "title": "Sign-up fields rely on placeholders, no labels", "page": "/signup", "rules": ["label", "missing_label"]},
+  {"id": "P03", "title": "Sign-up button and helper text have low contrast", "page": "/signup", "rules": ["color-contrast"]},
+  {"id": "P04", "title": "Password rules hidden until a cryptic 'Error 422'", "page": "/signup", "rules": ["unclear_error"]},
+  {"id": "P05", "title": "Jargon heading and a vague 'Proceed' button", "page": "/signup", "rules": ["jargon", "vague_cta"]},
+  {"id": "P06", "title": "Terms checkbox is a tiny click target", "page": "/signup", "rules": ["target-size", "small_target"]},
+  {"id": "P07", "title": "Address fields are placeholder-only", "page": "/checkout/address", "rules": ["label", "missing_label"]},
+  {"id": "P08", "title": "Shipping 'Continue' cannot be reached by keyboard", "page": "/checkout/shipping", "rules": ["keyboard_blocked"]},
+  {"id": "P09", "title": "'Need help?' link leads to a 404", "page": "/checkout/payment", "rules": ["dead_end"]},
+  {"id": "P10", "title": "Expiry format not explained, error just says 'Invalid format.'", "page": "/checkout/payment", "rules": ["unclear_error"]},
+  {"id": "P11", "title": "Convenience fee revealed only at the review step", "page": "/checkout/review", "rules": ["hidden_fee"]},
+  {"id": "P12", "title": "Checkout spread over too many screens, plus an 'Are you sure?' page", "page": "*", "rules": ["too_many_steps"]},
+  {"id": "P13", "title": "Contact page uses tiny text, internal codes and idioms", "page": "/contact", "rules": ["jargon", "small_text", "vague_cta"]}
+]

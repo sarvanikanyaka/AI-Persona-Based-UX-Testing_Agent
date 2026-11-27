@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sev, who, outcome, pc %}
+{% block title %}{{ run.label or run.id }} · Fieldtest{% endblock %}
+{% block body %}
+{% set s = run.summary or {} %}
+<div class="pagehead">
+  <div>
+    <div class="crumbs"><a href="/">Runs</a> / {{ run.id }}</div>
+    <h1>{{ run.label or (run|target) }}</h1>
+    <div class="meta">
+      <span>{{ run.target_url }}</span>
+      <span>Started {{ run.created_at|when }}</span>
+      {% if s %}<span>Ran in {{ s.elapsed|dur }}</span>{% endif %}
+      {% if run.signed_off_at %}<span class="status-done">Signed off by {{ run.reviewer }} · {{ run.signed_off_at|when }}</span>{% endif %}
+    </div>
+  </div>
+  {% if run.status == 'done' %}
+  <div class="actions">
+    <a class="btn" href="/runs/{{ run.id }}/report" target="_blank">Report</a>
+    <a class="btn" href="/runs/{{ run.id }}/export/jira.csv">Export to Jira (CSV)</a>
+    <a class="btn" href="/runs/{{ run.id }}/export/findings.json">JSON</a>
+    {% if others %}
+    <form method="get" action="/compare" class="actions" style="gap:6px">
+      <input type="hidden" name="a" value="{{ run.id }}">
+      <select name="b" style="width:auto;height:32px;padding:4px 8px" aria-label="Compare with run">
+        {% for o in others %}<option value="{{ o.id }}">{{ o.label or o.id }} · {{ o|target }}</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit">Compare</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if run.status in ('queued', 'running') %}
+<section class="livedeck" id="live" data-run="{{ run.id }}">
+  <div>
+    <h2><span class="pulse"></span>Personas are testing right now</h2>
+    <div class="progress"><div style="width: {{ (run.progress or 0) * 100 }}%"></div></div>
+    <div class="muted" id="live-msg">{{ run.message }}</div>
+    <div class="livegrid">
+      <div class="frame">
+        <div class="bar"><span class="u" id="lv-url">Waiting for the first step</span><span id="lv-step"></span></div>
+        <img id="lv-img" alt="Live view of the persona's browser">
+      </div>
+      <div>
+        <div class="lbl-sm">Now testing</div>
+        <div id="lv-who" class="lv-who">Starting</div>
+        <div class="lbl-sm" style="margin-top:16px">Thinking aloud</div>
+        <blockquote class="thought" id="lv-thought" style="margin-top:6px">…</blockquote>
+        <div class="lbl-sm" style="margin-top:16px">Last action</div>
+        <div id="lv-action" class="mono">—</div>
+        <div class="lbl-sm" style="margin-top:22px">Finished sessions</div>
+        <ul class="live" id="live-list"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+{% elif run.status == 'failed' %}
+<section class="panel" style="border-left:4px solid var(--critical)"><div class="bd">
+  <h2 style="color:var(--critical);font-size:20px">This site couldn't be tested</h2>
+  <p style="max-width:80ch;margin:10px 0 0">{{ run.message.split(' Technical detail:')[0] }}</p>
+  {% if 'Technical detail:' in run.message %}<p class="small muted" style="margin-top:10px">Technical detail: {{ run.message.split('Technical detail:')[1] }}</p>{% endif %}
+  <p style="margin:16px 0 0"><a class="btn" href="/">Back to runs</a></p>
+</div></section>
+{% else %}
+
+{% set maxsteps = sessions|map(attribute='steps')|map('length')|max %}
+<section class="deck" aria-label="Run summary">
+  <div class="verdict-row">
+    <div class="gradebox g{{ s.grade }}"><span class="g">{{ s.grade }}</span></div>
+    <div class="vscore"><b>{{ s.score }}</b><span>/100</span><div>UX score</div></div>
+    <div class="vfacts">
+      <div><b>{{ s.completed }}<small>/{{ s.sessions }}</small></b><span>journeys finished</span></div>
+      <div><b class="{{ 'bad' if (s.by_severity.critical + s.by_severity.high) else '' }}">{{ s.by_severity.critical + s.by_severity.high }}</b><span>critical or high findings</span></div>
+      {% if s.planted %}<div><b class="good">{{ s.planted|selectattr('found')|list|length }}<small>/{{ s.planted|length }}</small></b><span>{{ "planted issues still present" if s.simulated else "planted issues found" }}</span></div>{% endif %}
+      <div><b>{{ s.median_seconds|dur }}</b><span>median time on task</span></div>
+    </div>
+  </div>
+
+  <div class="lanes-head">
+    <h2>How each persona's journey went</h2>
+    <div class="lanekey">
+      <span><i class="k0"></i>Smooth step</span>
+      <span><i class="k1"></i>1 problem</span>
+      <span><i class="k2"></i>2 problems</span>
+      <span><i class="k3"></i>3 or more</span>
+      <span class="hint">Click any step to watch it</span>
+    </div>
+  </div>
+  <div class="jcards">
+  {% for jid in run.config.journeys %}
+    {% set done = s.matrix.get(jid, {}).values()|selectattr('outcome', 'equalto', 'completed')|list|length %}
+    {% set total = s.matrix.get(jid, {})|length %}
+    <div class="jcard">
+      <div class="jhead">
+        <h3>{{ JOURNEYS[jid].name }}</h3>
+        <span class="jmeta">{{ done }} of {{ total }} finished</span>
+        <span class="jscore g{{ grade(s.journey_scores.get(jid, 0)) }}">{{ s.journey_scores.get(jid, '') }}</span>
+      </div>
+      {% for pid in run.config.personas %}{% set m = s.matrix.get(jid, {}).get(pid) %}{% if m %}{% set ss = sess_by_id.get(m.session) %}{% set pp = PERSONAS.get(pid) or {} %}
+      <div class="lane">
+        <span class="who-l"><span class="av" style="background: {{ pp.color or '#667085' }}">{{ (pp.name or pid)[0] }}</span>{{ pp.name or pid }}</span>
+        <span class="track">
+          {% for st in ss.steps %}{% set n = (st.issues|map(attribute='rule')|unique|list|length) if st.issues else 0 %}<a href="/runs/{{ run.id }}/replay/{{ ss.id }}?step={{ st.n }}" class="{{ 'i3' if n >= 3 else ('i2' if n == 2 else ('i1' if n == 1 else '')) }}" title="Step {{ st.n }}: {{ st.action }}{% if n %} ({{ n }} problem{{ 's' if n > 1 }}){% endif %}">{% if n %}{{ n }}{% endif %}</a>{% endfor %}
+          {% if maxsteps > ss.steps|length %}<span class="rest" style="--rest: {{ maxsteps - ss.steps|length }}"></span>{% endif %}
+        </span>
+        <span class="endchip {{ m.outcome }}">{% if m.outcome == 'completed' %}✓ Finished{% elif m.outcome == 'blocked' %}✕ Blocked{% elif m.outcome == 'abandoned' %}! Gave up{% else %}Error{% endif %}<b>{{ m.score }}</b></span>
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  {% endfor %}
+  </div>
+</section>
+
+<div class="kpis">
+  <div class="kpi critical"><div class="v">{{ s.by_severity.critical }}</div><div class="k">Critical</div></div>
+  <div class="kpi high"><div class="v">{{ s.by_severity.high }}</div><div class="k">High</div></div>
+  <div class="kpi medium"><div class="v">{{ s.by_severity.medium }}</div><div class="k">Medium</div></div>
+  <div class="kpi"><div class="v">{{ s.by_severity.low }}</div><div class="k">Low</div></div>
+  <div class="kpi"><div class="v">{{ s.a11y_rules }}</div><div class="k">Accessibility rules failed</div></div>
+  <div class="kpi"><div class="v">{{ s.a11y_score }}<small>/100</small></div><div class="k">Accessibility score</div></div>
+</div>
+
+{% if s.errors %}
+<div class="simbar" style="border-left-color:var(--critical)">
+  <div><b>{{ s.errors }} of {{ s.sessions }} sessions couldn't open the site</b> and are left out of the score. {{ s.error_reason[:160] }}</div>
+</div>
+{% endif %}
+{% if s.simulated %}
+<div class="simbar">
+  <div><b>Fix simulation.</b> {{ run.config.patch.applied|length }} front-end fixes from
+    <a href="/runs/{{ run.config.source_run }}">the original run</a> were applied live in the browser, then every persona tried again.</div>
+  <a class="btn primary" href="/compare?a={{ run.config.source_run }}&b={{ run.id }}">See before and after</a>
+</div>
+{% elif findings %}
+{% set fixable = findings|selectattr('patch')|selectattr('patch.kind', 'equalto', 'browser')|rejectattr('status', 'equalto', 'rejected')|list %}
+{% if fixable %}
+<form class="simbar" method="post" action="/runs/{{ run.id }}/simulate">
+  <div><b>Fix Simulator.</b> {{ fixable|length }} of {{ findings|length }} findings can be fixed in the front end.
+    Apply those fixes live in the browser and re-run all {{ s.sessions }} sessions to prove they work before anyone writes the real code.
+    <span class="muted">Rejected findings are skipped.</span></div>
+  <button class="btn primary" type="submit">Simulate fixes</button>
+</form>
+{% endif %}
+{% endif %}
+
+{% if s.planted %}
+{% set found = s.planted|selectattr('found')|list|length %}
+<div class="planted" {% if found < s.planted|length %}style="border-left-color:var(--warn)"{% endif %}>
+  <span class="big">{{ found }} of {{ s.planted|length }}</span>
+  <span>planted issues in the demo shop were found by the personas, without being told where they were.</span>
+  <details>
+    <summary>Show answer key</summary>
+    <ol>{% for p in s.planted %}<li class="{{ '' if p.found else 'miss' }}">{{ p.title }}{% if p.found %} <a href="#{{ p.finding }}" class="fid" data-open="{{ p.finding }}">{{ p.finding.split('-')[-1] }}</a>{% else %} · missed{% endif %}</li>{% endfor %}</ol>
+  </details>
+</div>
+{% endif %}
+
+<nav class="tabs">
+  <a href="?tab=findings" class="{{ 'on' if tab == 'findings' }}">Findings<span class="c">{{ findings|length }}</span></a>
+  <a href="?tab=journeys" class="{{ 'on' if tab == 'journeys' }}">Journeys and replays<span class="c">{{ sessions|length }}</span></a>
+  <a href="?tab=heatmap" class="{{ 'on' if tab == 'heatmap' }}">Abandonment heatmap</a>
+</nav>
+
+{% if tab == 'findings' %}
+<div class="filters" id="filters" data-sev="{{ request.query_params.get('sev', '') }}" data-cat="{{ cat }}" data-persona="{{ persona }}">
+  <div class="grp"><span class="k">Severity</span>
+    <a href="#" data-f="sev" data-v="">All</a>
+    {% for x in SEV_ORDER %}<a href="#" data-f="sev" data-v="{{ x }}">{{ x|capitalize }}</a>{% endfor %}
+  </div>
+  <div class="grp"><span class="k">Type</span>
+    <a href="#" data-f="cat" data-v="">All</a>
+    {% for c in categories %}<a href="#" data-f="cat" data-v="{{ c }}">{{ c }}</a>{% endfor %}
+  </div>
+  <div class="grp"><span class="k">Persona</span>
+    <a href="#" data-f="persona" data-v="">All</a>
+    {% for pid in run.config.personas %}<a href="#" data-f="persona" data-v="{{ pid }}">{% if PERSONAS.get(pid) %}<i class="pdot" style="--pc: {{ PERSONAS[pid].color or '#667085' }}"></i>{{ PERSONAS[pid].name }}{% else %}{{ pid }}{% endif %}</a>{% endfor %}
+  </div>
+  <span class="note" id="fcount"></span>
+</div>
+
+<section class="panel">
+  <div class="hd">
+    <div><h2>Prioritised findings</h2><div class="note">Ranked by severity, how many personas were affected and whether anyone was blocked.</div></div>
+    <form method="post" action="/runs/{{ run.id }}/signoff" class="actions" style="align-items:center">
+      <span class="note"><span id="rev-count">{{ reviewed }}</span> of {{ findings|length }} reviewed</span>
+      {% if not run.signed_off_at %}
+      <input type="text" name="reviewer" placeholder="Your name" style="width:150px;height:32px" aria-label="Reviewer name">
+      <button class="btn" type="submit">Sign off report</button>
+      {% endif %}
+    </form>
+  </div>
+  <table class="t" id="findings">
+    <thead><tr><th style="width:62px">ID</th><th style="width:96px">Severity</th><th>Finding</th><th style="width:110px">Type</th><th style="width:220px">Personas affected</th><th style="width:170px;text-align:right">UX lead review</th></tr></thead>
+    <tbody>
+    {% for f in findings %}
+      <tr class="link frow {{ f.status }}" id="{{ f.id }}" data-id="{{ f.id }}" data-sev="{{ f.severity }}" data-cat="{{ f.category }}" data-personas=" {{ (f.personas or [])|join(' ') }} ">
+        <td class="fid">{{ f.id.split('-')[-1] }}</td>
+        <td>{{ sev(f.severity) }}</td>
+        <td><div class="ftitle">{{ f.title }}</div><div class="fpage">{{ f.page }}</div></td>
+        <td><span class="tag">{{ f.category }}</span></td>
+        <td>{{ who(f.personas) }}</td>
+        <td><div class="review">
+          <button class="btn small acc {{ 'on' if f.status == 'accepted' }}" data-act="accepted">{{ 'Accepted' if f.status == 'accepted' else 'Accept' }}</button>
+          <button class="btn small rej {{ 'on' if f.status == 'rejected' }}" data-act="rejected">{{ 'Rejected' if f.status == 'rejected' else 'Reject' }}</button>
+        </div></td>
+      </tr>
+      <tr class="detail" data-for="{{ f.id }}" hidden>
+        <td colspan="6"><div class="inner">
+          <div class="dl">
+            <h3>What happened</h3><p>{{ f.why }}</p>
+            <h3>Suggested fix</h3><p>{{ f.fix }}</p>
+            {% if f.patch and f.patch.code %}
+            <h3>Code fix <span class="tag" style="margin-left:6px;text-transform:none;letter-spacing:0">{{ 'Can be simulated in the browser' if f.patch.kind == 'browser' else 'Needs a server change' }}</span></h3>
+            <p class="small muted" style="margin-bottom:6px">{{ f.patch.note }}</p>
+            <pre class="code">{{ f.patch.code }}</pre>
+            {% endif %}
+            {% if f.wcag %}<h3>WCAG</h3><p>{{ f.wcag }}</p>{% endif %}
+            <h3>Journeys</h3><p>{% for j in f.journeys %}{{ JOURNEYS[j].name }}{% if not loop.last %}, {% endif %}{% else %}<span class="faint">Found by page scan</span>{% endfor %}</p>
+            <div class="notebox">
+              <input type="text" class="note-in" placeholder="Reviewer note (optional)" value="{{ f.note or '' }}" aria-label="Reviewer note">
+            </div>
+          </div>
+          <div class="dl">
+            {% if f.evidence %}
+            <h3>Evidence</h3>
+            <div class="evid">
+              {% for e in f.evidence[:6] %}
+                {% set ss = sess_by_id.get(e.session) %}
+                {% if ss %}{% set st = ss.steps[e.step - 1] if e.step <= ss.steps|length else ss.steps[-1] %}
+                <a href="/runs/{{ run.id }}/replay/{{ e.session }}?step={{ st.n }}">
+                  {% if st.shot %}<img loading="lazy" src="/shots/{{ run.id }}/{{ st.shot }}" alt="Step {{ st.n }} screenshot for {{ PERSONAS[e.persona].name }}">{% endif %}
+                  <span>{{ PERSONAS[e.persona].name }} · step {{ st.n }}</span>
+                </a>{% endif %}
+              {% endfor %}
+            </div>
+            {% endif %}
+            {% if f.nodes %}
+            <h3>Elements flagged by the accessibility scan</h3>
+            <ul class="nodes">{% for n in f.nodes[:4] %}<li><code>{{ n.html }}</code>{% if n.summary and n.summary|length > 1 %}<span class="small muted">{{ n.summary[1] }}</span>{% endif %}</li>{% endfor %}</ul>
+            {% endif %}
+          </div>
+        </div></td>
+      </tr>
+    {% endfor %}
+      <tr id="fempty" hidden><td colspan="6"><div class="empty"><b>No findings for this combination</b><span id="fempty-msg"></span><br><a href="#" id="fclear">Show all findings</a></div></td></tr>
+
+    </tbody>
+  </table>
+</section>
+
+{% elif tab == 'journeys' %}
+<section class="panel">
+  <table class="t matrix">
+    <thead><tr><th>Persona</th>{% for jid in run.config.journeys %}<th>{{ JOURNEYS[jid].name }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for pid in run.config.personas %}{% set p = PERSONAS[pid] %}
+      <tr>
+        <td style="--pc: {{ p.color or '#667085' }}"><i class="pdot"></i><b>{{ p.name }}</b>{% if p.age %}, {{ p.age }}{% endif %}<div class="muted small">{{ p.title }}</div></td>
+        {% for jid in run.config.journeys %}
+          {% set m = s.matrix.get(jid, {}).get(pid) %}
+          <td class="cell">{% if m %}
+            <a href="/runs/{{ run.id }}/replay/{{ m.session }}">{{ outcome(m.outcome) }}</a>
+            <div class="s">Score <b class="sc g{{ grade(m.score or 0) }}">{{ m.score }}</b> · {{ m.steps }} steps · about {{ m.seconds|dur }}</div>
+            {% set ss = sess_by_id.get(m.session) %}{% if ss and ss.reason %}<div class="s">{{ ss.reason }}</div>{% endif %}
+          {% endif %}</td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+<p class="note">Select an outcome to watch that persona's replay, step by step.</p>
+
+{% elif tab == 'heatmap' %}
+{% for h in heat %}
+<section class="panel heat">
+  <div class="hd"><div><h2>{{ h.journey.name }}</h2><div class="note">Each cell shows how many problems a persona hit on that screen. Red outline: where they gave up. Green outline: where they finished.</div></div></div>
+  <div class="bd" style="overflow-x:auto">
+    <table>
+      <thead><tr><th class="p"></th>{% for pg in h.pages %}<th>{{ pg }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for r in h.rows %}
+        <tr>
+          <td class="p" style="--pc: {{ r.persona.color or '#667085' }}"><i class="pdot"></i><a href="/runs/{{ run.id }}/replay/{{ r.session }}">{{ r.persona.name }}</a> <span class="muted small">· {{ OUTCOME[r.outcome] }}</span></td>
+          {% for c in r.cells %}
+            {% if not c.reached %}<td class="no" title="Not reached">·</td>
+            {% else %}
+              {% set f = c.friction %}
+              {% set bg = '#eaf2ed' if f == 0 else ('#fbe4cf' if f == 1 else ('#f5c49c' if f == 2 else ('#e98f5a' if f <= 4 else '#c4471f'))) %}
+              <td class="{{ 'drop' if c.dropped }} {{ 'done' if c.done }}" style="background:{{ bg }};{{ 'color:#fff' if f > 4 }}" title="{{ f }} problem{{ 's' if f != 1 }} on {{ c.page }}">{{ f if f else '' }}</td>
+            {% endif %}
+          {% endfor %}
+        </tr>
+      {% endfor %}
+        <tr class="reach"><td class="p">Reached this screen</td>{% for n in h.reach %}<td>{{ n }}/{{ h.total }}</td>{% endfor %}</tr>
+      </tbody>
+    </table>
+    <div class="legend">
+      <span><i style="background:#eaf2ed"></i>No problems</span>
+      <span><i style="background:#fbe4cf"></i>1</span>
+      <span><i style="background:#f5c49c"></i>2</span>
+      <span><i style="background:#e98f5a"></i>3 to 4</span>
+      <span><i style="background:#c4471f"></i>5 or more</span>
+      <span><i style="background:repeating-linear-gradient(135deg,#f0f0ec,#f0f0ec 3px,#e8e8e3 3px,#e8e8e3 6px)"></i>Never reached</span>
+    </div>
+  </div>
+</section>
+{% endfor %}
+{% endif %}
+{% endif %}
+{% endblock %}

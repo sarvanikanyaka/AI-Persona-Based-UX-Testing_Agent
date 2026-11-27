@@ -1,0 +1,29 @@
+{% extends "shop_base.html" %}
+{% from "_img.html" import pimg %}
+{% block main %}
+<section class="hero">
+  <div>
+    <h1>The winter sale is on</h1>
+    <p>Up to 60% off sneakers, audio, bags and more. Free delivery on every order.</p>
+  </div>
+  <div class="code">Use code WELCOME100 for ₹100 off</div>
+</section>
+<div class="chips" aria-label="Filter by category">
+  <a href="{{ base }}/" class="{{ 'on' if not cat }}">All</a>
+  {% for c in categories %}<a href="{{ base }}/?cat={{ c }}" class="{{ 'on' if cat == c }}">{{ c }}</a>{% endfor %}
+</div>
+<h2>{{ cat or 'Trending now' }}</h2>
+<div class="grid">
+{% for p in shown %}
+  <a class="card" href="{{ base }}/product/{{ p.id }}">
+    <div class="ph">{{ pimg(p, fixed, 500) }}</div>
+    <div class="bd">
+      <div class="br">{{ p.brand }}</div>
+      <div class="nm">{{ p.name }}</div>
+      <div style="margin-top:6px"><span class="rate">{{ p.rating }} ★</span><span class="cnt">{{ p.reviews }} ratings</span></div>
+      <div class="price"><b>{{ p.price|money }}</b><s>{{ p.mrp|money }}</s><span class="off">{{ p.off }}% off</span></div>
+    </div>
+  </a>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "shop_base.html" %}
+{% block title %}Address · Trinitra AI{% endblock %}
+{% block main %}
+<div class="panel">
+<h1>Delivery address</h1>
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+<form class="stack" method="post">
+  <input type="text" name="fullname" placeholder="Full name">
+  <input type="text" name="addr" placeholder="Addr line">
+  <input type="text" name="pin" placeholder="PIN">
+  <input type="tel" name="phone" placeholder="Phone">
+  <button class="btn dark" type="submit">Continue</button>
+</form>
+</div>
+{% endblock %}

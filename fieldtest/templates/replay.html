@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sev, outcome %}
+{% set p = PERSONAS[s.persona_id] %}{% set j = JOURNEYS[s.journey_id] %}
+{% block title %}{{ p.name }} · {{ j.name }} · Fieldtest{% endblock %}
+{% block body %}
+<div class="pagehead">
+  <div>
+    <div class="crumbs"><a href="/">Runs</a> / <a href="/runs/{{ run.id }}?tab=journeys">{{ run.label or run.id }}</a> / Replay</div>
+    <div class="personahead" style="--pc: {{ p.color or '#667085' }}"><span class="mono-av">{{ p.name[0] }}</span><h1>{{ p.name }} tries to {{ j.name|lower }}</h1></div>
+    <div class="meta">
+      <span>{{ p.title }}, {{ p.age }}</span>
+      <span>{{ outcome(s.outcome) }}{% if s.reason %} · {{ s.reason }}{% endif %}</span>
+      <span>{{ steps|length }} steps · about {{ s.seconds|dur }} on task</span>
+    </div>
+  </div>
+  <div class="switch" aria-label="Other personas on this journey">
+    {% for x in siblings %}{% set xp = PERSONAS.get(x.persona_id) or {} %}<a href="/runs/{{ run.id }}/replay/{{ x.id }}" class="{{ 'on' if x.id == s.id }}" style="--pc: {{ xp.color or '#667085' }}"><i class="pdot"></i>{{ xp.name or x.persona_id }}</a>{% endfor %}
+  </div>
+</div>
+
+<div class="replay" style="--pc: {{ p.color or '#667085' }}">
+  <aside class="panel">
+    <ol class="steps" id="steps">
+      {% for st in steps %}
+      <li data-i="{{ loop.index0 }}"><button type="button">
+        <span class="n">{{ '%02d'|format(st.n) }}</span>
+        <span class="a">{{ st.action }}<span class="pth">{{ st.path }}</span></span>
+        <span class="iss">{{ st.issues|length if st.issues else '' }}</span>
+      </button></li>
+      {% endfor %}
+    </ol>
+  </aside>
+  <section>
+    <div class="eyes" role="group" aria-label="See the screen as this persona sees it">
+      <span class="k">See it through their eyes</span>
+      {% set rec = {'low_vision': 'lowvision', 'elderly': 'cataract'}.get(p.voice or p.id, '') %}
+      {% for key, label in [('normal', 'Normal'), ('lowvision', 'Low vision'), ('cataract', 'Cataract'), ('deuter', 'Red-green colour blind'), ('tritan', 'Blue-yellow colour blind'), ('mono', 'No colour')] %}
+      <button type="button" data-eye="{{ key }}" class="{{ 'on' if key == 'normal' }}">{{ label }}{% if key == rec %} <span class="rec">{{ p.name }}</span>{% endif %}</button>
+      {% endfor %}
+    </div>
+    <div class="frame">
+      <div class="bar"><span class="u" id="r-url"></span><span id="r-count"></span></div>
+      <div class="lens"><img id="r-img" alt=""></div>
+    </div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <filter id="f-deuter"><feColorMatrix type="matrix" values="0.367 0.861 -0.228 0 0  0.280 0.673 0.047 0 0  -0.012 0.043 0.969 0 0  0 0 0 1 0"/></filter>
+      <filter id="f-tritan"><feColorMatrix type="matrix" values="1.256 -0.077 -0.179 0 0  -0.078 0.931 0.148 0 0  0.005 0.691 0.304 0 0  0 0 0 1 0"/></filter>
+    </svg>
+    <div class="stepmeta">
+      <div class="ctrl">
+        <button class="btn small" id="r-prev" type="button">Previous</button>
+        <button class="btn small" id="r-play" type="button">Play</button>
+        <button class="btn small" id="r-next" type="button">Next</button>
+      </div>
+      <span>Action <b id="r-action"></b></span>
+      <span>Time so far <b id="r-time"></b></span>
+      <span class="faint">Use ← → to step</span>
+    </div>
+    <blockquote class="thought" id="r-thought"></blockquote>
+    <div class="raised" id="r-raised"></div>
+  </section>
+</div>
+<script>
+window.REPLAY = {
+  run: {{ run.id|tojson }},
+  persona: {{ p.name|tojson }},
+  steps: {{ steps|tojson }},
+  start: {{ step - 1 }},
+  findings: {{ step_findings|tojson }}
+};
+</script>
+{% endblock %}

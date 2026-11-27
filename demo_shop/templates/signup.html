@@ -1,0 +1,41 @@
+{% extends "shop_base.html" %}
+{% block title %}Sign up · Trinitra AI{% endblock %}
+{% block main %}
+<div class="panel" style="max-width:560px;margin:0 auto">
+{% if fixed %}
+<h1>Create your account</h1>
+{% if errors %}<div class="error" role="alert">Please fix the highlighted fields below.</div>{% endif %}
+<form class="stack" method="post">
+  <label class="f" for="name">Your name</label>
+  <input type="text" id="name" name="name" autocomplete="name" value="{{ form.name or '' }}">
+  {% if errors.name %}<div class="ferr">{{ errors.name }}</div>{% endif %}
+  <label class="f" for="email">Email</label>
+  <input type="email" id="email" name="email" autocomplete="email" value="{{ form.email or '' }}">
+  <div class="hint">We never share your email.</div>
+  {% if errors.email %}<div class="ferr">{{ errors.email }}</div>{% endif %}
+  <label class="f" for="password">Password</label>
+  <input type="password" id="password" name="password" autocomplete="new-password" aria-describedby="pw-hint">
+  <div class="hint" id="pw-hint">At least 8 characters, including a number and a symbol such as @ or #.</div>
+  {% if errors.password %}<div class="ferr">{{ errors.password }}</div>{% endif %}
+  <label class="f" for="confirm">Confirm password</label>
+  <input type="password" id="confirm" name="confirm" autocomplete="new-password">
+  {% if errors.confirm %}<div class="ferr">{{ errors.confirm }}</div>{% endif %}
+  <div class="terms"><input type="checkbox" id="terms" name="terms" value="yes"><label for="terms">I agree to the terms of use</label></div>
+  {% if errors.terms %}<div class="ferr">{{ errors.terms }}</div>{% endif %}
+  <button class="btn dark" type="submit">Create account</button>
+</form>
+{% else %}
+<h1>Authenticate your credentials to provision an account</h1>
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+<form class="stack" method="post">
+  <input type="text" name="name" placeholder="Name" value="{{ form.name or '' }}">
+  <input type="email" name="email" placeholder="Email" value="{{ form.email or '' }}">
+  <div class="faint">We never share your email.</div>
+  <input type="password" name="password" placeholder="Password">
+  <input type="password" name="confirm" placeholder="Confirm">
+  <div class="terms-tiny" style="margin-top:14px"><input type="checkbox" name="terms" value="yes"> <span class="tiny">I agree</span></div>
+  <button class="btn light" type="submit">Proceed</button>
+</form>
+{% endif %}
+</div>
+{% endblock %}

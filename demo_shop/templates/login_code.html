@@ -1,0 +1,29 @@
+{% extends "shop_base.html" %}
+{% block title %}Log in with a code · Trinitra AI{% endblock %}
+{% block main %}
+<div class="panel" style="max-width:460px;margin:0 auto">
+  <h1>Log in with a code</h1>
+  {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+  {% if stage == 'email' %}
+  <p class="hint">We'll email you a 6-digit code. No password needed.</p>
+  <form class="stack" method="post">
+    <input type="hidden" name="stage" value="email">
+    <label class="f" for="email">Email</label>
+    <input type="email" id="email" name="email" autocomplete="email" value="{{ email }}" required>
+    <button class="btn dark" type="submit" style="width:100%">Send code</button>
+  </form>
+  {% else %}
+  {% if sent %}<div class="notice" role="status">If an account exists for <b>{{ email }}</b>, we've sent a 6-digit code. It expires in 10 minutes.</div>{% endif %}
+  <form class="stack" method="post">
+    <input type="hidden" name="stage" value="code">
+    <input type="hidden" name="email" value="{{ email }}">
+    <label class="f" for="code">6-digit code</label>
+    <input type="text" id="code" name="code" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+    <button class="btn dark" type="submit" style="width:100%">Verify and log in</button>
+  </form>
+  <form method="post" style="margin-top:12px"><input type="hidden" name="stage" value="email"><input type="hidden" name="email" value="{{ email }}"><button class="btn secondary" style="margin:0" type="submit">Send a new code</button></form>
+  <p class="hint" style="margin-top:16px">Demo store: emails go to the demo inbox, not a real mailbox. Open it in Fieldtest under <a href="/shop-data#inbox" target="_blank" rel="noopener">Shop database, Inbox</a>.</p>
+  {% endif %}
+  <p class="hint" style="margin-top:14px"><a href="{{ base }}/login">Log in with a password instead</a></p>
+</div>
+{% endblock %}

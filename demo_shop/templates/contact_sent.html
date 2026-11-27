@@ -1,0 +1,8 @@
+{% extends "shop_base.html" %}
+{% block title %}Message sent · Trinitra AI{% endblock %}
+{% block main %}
+<div class="panel" style="max-width:620px">
+<h1>Message sent</h1>
+<p>Thanks, we'll reply within one business day.{% if ticket %} Your ticket number is <b>{{ ticket }}</b>.{% endif %}</p>
+</div>
+{% endblock %}
